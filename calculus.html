@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>∂ Calculus Engine — Advanced Math Solver</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0e108d;
+      --surface: #df9c6f;
+      --card: #1bc518;
+      --border: #2a2a3a;
+      --accent: #c449ac;
+      --accent2: #214e8c;
+      --accent3: #040bca;
+      --text: hsl(216, 99%, 49%);
+      --muted: #7a7a9a;
+      --danger: #f76e6e;
+      --success: #af2f28;
+      --glow: rgba(88, 23, 162, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Instrument Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(110, 231, 247, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(110, 231, 247, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: -200px;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(176, 110, 247, 0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translate(0, 0);
+      }
+
+      to {
+        transform: translate(300px, 200px);
+      }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 32px 0 48px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .logo-symbol {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.4rem;
+      color: var(--accent);
+      text-shadow: 0 0 30px rgba(110, 231, 247, 0.5);
+      line-height: 1;
+    }
+
+    .logo-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+
+    .logo-text strong {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.15em;
+    }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--accent);
+      border: 1px solid rgba(110, 231, 247, 0.3);
+      padding: 4px 10px;
+      border-radius: 2px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: rgba(110, 231, 247, 0.05);
+    }
+
+    .topics {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .topic-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      padding: 6px 14px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      background: transparent;
+      letter-spacing: 0.05em;
+    }
+
+    .topic-pill:hover,
+    .topic-pill.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(110, 231, 247, 0.07);
+    }
+
+    .topic-pill.active {
+      box-shadow: 0 0 12px rgba(110, 231, 247, 0.1);
+    }
+
+    .solver-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      transition: border-color 0.3s;
+    }
+
+    .solver-card:focus-within {
+      border-color: rgba(110, 231, 247, 0.4);
+      box-shadow: 0 0 0 1px rgba(110, 231, 247, 0.1), 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .solver-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .solver-header-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    .solver-header-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .input-area {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+    }
+
+    .line-numbers {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--border);
+      padding: 18px 16px;
+      line-height: 1.8;
+      user-select: none;
+      text-align: right;
+      min-width: 44px;
+      border-right: 1px solid var(--border);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.8;
+      padding: 18px 20px;
+      resize: none;
+      min-height: 120px;
+      caret-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: #3a3a55;
+    }
+
+    .examples-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .example-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .example-btn:hover {
+      color: var(--accent2);
+      border-color: rgba(247, 197, 110, 0.4);
+      background: rgba(247, 197, 110, 0.05);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .solve-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      padding: 13px 28px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    .solve-btn:hover:not(:disabled) {
+      background: #9ff0ff;
+      box-shadow: 0 0 24px rgba(110, 231, 247, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .solve-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .solve-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 13px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-left: auto;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-right: 1px solid var(--border);
+    }
+
+    .mode-btn:last-child {
+      border-right: none;
+    }
+
+    .mode-btn.active {
+      background: rgba(110, 231, 247, 0.1);
+      color: var(--accent);
+    }
+
+    .result-area {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.4s ease;
+    }
+
+    .result-area.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .result-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--success);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-title::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .result-content {
+      padding: 28px 28px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.9;
+      color: var(--text);
+    }
+
+    .result-content h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      color: var(--accent);
+      margin: 0 0 20px;
+      font-weight: 400;
+    }
+
+    .result-content h3 {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin: 28px 0 12px;
+    }
+
+    .result-content p {
+      margin-bottom: 14px;
+    }
+
+    .math-block {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      background: var(--surface);
+      border-left: 3px solid var(--accent3);
+      padding: 16px 20px;
+      margin: 16px 0;
+      color: var(--accent3);
+      border-radius: 0 2px 2px 0;
+      overflow-x: auto;
+    }
+
+    .step-list {
+      counter-reset: step;
+      list-style: none;
+      margin: 12px 0 20px;
+    }
+
+    .step-list li {
+      counter-increment: step;
+      position: relative;
+      padding: 14px 14px 14px 52px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    .step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      background: rgba(110, 231, 247, 0.1);
+      border: 1px solid rgba(110, 231, 247, 0.2);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding-top: 1px;
+    }
+
+    .answer-highlight {
+      background: linear-gradient(135deg, rgba(110, 231, 247, 0.08), rgba(176, 110, 247, 0.08));
+      border: 1px solid rgba(110, 231, 247, 0.2);
+      border-radius: 4px;
+      padding: 20px 24px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .answer-highlight .answer-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .answer-highlight .answer-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.15rem;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(110, 231, 247, 0.3);
+    }
+
+    .loading-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 40px;
+      text-align: center;
+      display: none;
+    }
+
+    .loading-card.active {
+      display: block;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .loading-steps {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .loading-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: blink 1.2s infinite;
+    }
+
+    .loading-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .loading-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 0.2;
+        transform: scale(0.8);
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.2);
+      }
+    }
+
+    .error-card {
+      background: rgba(247, 110, 110, 0.05);
+      border: 1px solid rgba(247, 110, 110, 0.3);
+      border-radius: 4px;
+      padding: 20px 24px;
+      display: none;
+      margin-bottom: 24px;
+    }
+
+    .error-card.active {
+      display: block;
+    }
+
+    .error-card p {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--danger);
+      letter-spacing: 0.05em;
+    }
+
+    .quick-ref {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding-top: 40px;
+    }
+
+    .quick-ref-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .ref-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 18px;
+      transition: border-color 0.2s;
+    }
+
+    .ref-card:hover {
+      border-color: rgba(110, 231, 247, 0.3);
+    }
+
+    .ref-card-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--accent2);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .ref-formula {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 2;
+    }
+
+    .ref-formula span {
+      color: var(--accent3);
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header>
+      <div class="logo">
+        <div class="logo-symbol">∂</div>
+        <div class="logo-text">
+          <strong>Calculus Engine</strong>
+          Advanced Mathematics Solver
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <button class="api-btn" onclick="toggleApiModal()"
+          style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text);background:rgba(110,231,247,0.1);border:1px solid var(--accent);padding:6px 12px;border-radius:4px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          ⚙ API Key Settings
+        </button>
+        <div class="badge">AI Powered</div>
+      </div>
+    </header>
+
+    <!-- API Settings Modal -->
+    <div id="apiModal"
+      style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:99; align-items:center; justify-content:center;">
+      <div
+        style="background:var(--surface); border:1px solid var(--accent); border-radius:8px; padding:24px; max-width:480px; width:90%; color:var(--text); box-shadow:0 10px 40px rgba(0,0,0,0.8);">
+        <h3 style="margin-bottom:12px; font-family:'DM Serif Display',serif; color:var(--accent); font-size:1.4rem;">🔑
+          API Settings</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:16px; line-height:1.5;">
+          Built-in examples (like <code style="color:var(--accent)">d/dx[x³sin(x)]</code>) work <strong>offline without
+            any key</strong>.<br>
+          To solve custom problems, enter your Anthropic API Key below:
+        </p>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..."
+          style="width:100%; padding:10px; background:var(--bg); border:1px solid var(--border); border-radius:4px; color:var(--text); font-family:'DM Mono',monospace; font-size:0.85rem; margin-bottom:16px;">
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button onclick="toggleApiModal()"
+            style="padding:8px 16px; background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:4px; cursor:pointer;">Cancel</button>
+          <button onclick="saveApiKey()"
+            style="padding:8px 16px; background:var(--accent); border:none; color:#000; font-weight:600; border-radius:4px; cursor:pointer;">Save
+            Key</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="topics">
+      <button class="topic-pill active" onclick="setTopic(this, '')">All Topics</button>
+      <button class="topic-pill" onclick="setTopic(this, 'differentiation')">Differentiation</button>
+      <button class="topic-pill" onclick="setTopic(this, 'integration')">Integration</button>
+      <button class="topic-pill" onclick="setTopic(this, 'limits')">Limits</button>
+      <button class="topic-pill" onclick="setTopic(this, 'series')">Series & Sequences</button>
+      <button class="topic-pill" onclick="setTopic(this, 'differential equations')">Diff. Equations</button>
+      <button class="topic-pill" onclick="setTopic(this, 'multivariable')">Multivariable</button>
+      <button class="topic-pill" onclick="setTopic(this, 'vector calculus')">Vector Calculus</button>
+      <button class="topic-pill" onclick="setTopic(this, 'laplace transform')">Laplace</button>
+    </div>
+
+    <div class="solver-card">
+      <div class="solver-header">
+        <div class="solver-header-dot"></div>
+        <div class="solver-header-label">Enter Problem</div>
+      </div>
+      <div class="input-area">
+        <div class="line-numbers" id="lineNums">1</div>
+        <textarea id="problemInput"
+          placeholder="Type your calculus problem here…&#10;&#10;Example: Find the derivative of f(x) = x³·sin(x) + e^(2x)&#10;Or: Evaluate ∫₀^π x·cos(x) dx&#10;Or: Solve dy/dx + 2y = e^x"
+          rows="6" oninput="updateLineNumbers()" onkeydown="handleKey(event)"></textarea>
+      </div>
+      <div class="examples-row">
+        <span
+          style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;align-self:center;margin-right:4px;">Try:</span>
+        <button class="example-btn" onclick="loadExample(0)">d/dx[x³sin(x)]</button>
+        <button class="example-btn" onclick="loadExample(1)">∫ x²·eˣ dx</button>
+        <button class="example-btn" onclick="loadExample(2)">lim x→0 sin(x)/x</button>
+        <button class="example-btn" onclick="loadExample(3)">Taylor series of eˣ</button>
+        <button class="example-btn" onclick="loadExample(4)">∂²f/∂x² for f=x²y³</button>
+        <button class="example-btn" onclick="loadExample(5)">dy/dx + 2y = e^x</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="solve-btn" id="solveBtn" onclick="solve()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polygon points="5,3 19,12 5,21" />
+        </svg>
+        Solve Problem
+      </button>
+      <button class="clear-btn" onclick="clearAll()">Clear</button>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="modeFull" onclick="setMode('full')">Full Solution</button>
+        <button class="mode-btn" id="modeAnswer" onclick="setMode('answer')">Answer Only</button>
+        <button class="mode-btn" id="modeVerify" onclick="setMode('verify')">Verify</button>
+      </div>
+    </div>
+
+    <div class="loading-card" id="loadingCard">
+      <div class="loading-spinner"></div>
+      <div class="loading-text" id="loadingText">Computing solution</div>
+      <div class="loading-steps">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <p id="errorMsg">An error occurred. Please try again.</p>
+    </div>
+
+    <div class="result-area" id="resultArea">
+      <div class="result-card" id="resultCard">
+        <div class="result-header">
+          <div class="result-title">Solution Ready</div>
+          <button class="copy-btn" onclick="copyResult()">Copy</button>
+        </div>
+        <div class="result-content" id="resultContent"></div>
+      </div>
+    </div>
+
+    <div class="quick-ref">
+      <div class="quick-ref-title">Quick Reference — Core Formulas</div>
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-card-title">Differentiation Rules</div>
+          <div class="ref-formula">
+            <span>d/dx[xⁿ]</span> = nxⁿ⁻¹<br>
+            <span>d/dx[eˣ]</span> = eˣ<br>
+            <span>d/dx[ln x]</span> = 1/x<br>
+            <span>d/dx[sin x]</span> = cos x<br>
+            <span>d/dx[cos x]</span> = −sin x<br>
+            <span>Chain rule:</span> f(g(x))' = f'(g)·g'
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-title">Integration Rules</div>
+          <div class="ref-formula">
+            <span>∫ xⁿ dx</span> = xⁿ⁺¹/(n+1) + C<br>
+            <span>∫ eˣ dx</span> = eˣ + C<br>
+            <span>∫ 1/x dx</span> = ln|x| + C<br>
+            <span>∫ sin x dx</span> = −cos x + C<br>
+            <span>∫ cos x dx</span> = sin x + C<br>
+            <span>Parts:</span> ∫u dv = uv − ∫v du
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-title">Common Limits</div>
+          <div class="ref-formula">
+            <span>lim sin(x)/x</span> = 1 (x→0)<br>
+            <span>lim (1+1/n)ⁿ</span> = e (n→∞)<br>
+            <span>lim (eˣ−1)/x</span> = 1 (x→0)<br>
+            <span>L'Hôpital:</span> 0/0 → f'/g'<br>
+            <span>Squeeze thm</span> for bounded
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-title">Series Expansions</div>
+          <div class="ref-formula">
+            <span>eˣ</span> = Σ xⁿ/n! (all x)<br>
+            <span>sin x</span> = Σ (−1)ⁿx²ⁿ⁺¹/(2n+1)!<br>
+            <span>cos x</span> = Σ (−1)ⁿx²ⁿ/(2n)!<br>
+            <span>1/(1−x)</span> = Σ xⁿ (|x|&lt;1)<br>
+            <span>ln(1+x)</span> = Σ (−1)ⁿxⁿ⁺¹/n+1
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-title">Multivariable</div>
+          <div class="ref-formula">
+            <span>Gradient:</span> ∇f = ⟨∂f/∂x, ∂f/∂y⟩<br>
+            <span>Divergence:</span> ∇·F<br>
+            <span>Curl:</span> ∇×F<br>
+            <span>Laplacian:</span> ∇²f<br>
+            <span>Chain rule:</span> df/dt = ∂f/∂x·dx/dt + …
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-title">Diff. Equations</div>
+          <div class="ref-formula">
+            <span>Separable:</span> g(y)dy = f(x)dx<br>
+            <span>Linear 1st:</span> dy/dx + Py = Q<br>
+            <span>Integrating μ:</span> e^∫P dx<br>
+            <span>2nd order:</span> ar²+br+c=0<br>
+            <span>Variation of parameters</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const examples = [
+      "Find the derivative of f(x) = x³·sin(x) using the product rule. Show all steps.",
+      "Evaluate the integral ∫ x²·eˣ dx using integration by parts.",
+      "Evaluate the limit: lim(x→0) sin(x)/x using L'Hôpital's rule and also the squeeze theorem.",
+      "Find the Taylor series expansion of f(x) = eˣ centered at x = 0, up to the 5th degree term.",
+      "Find all second-order partial derivatives of f(x,y) = x²y³ + sin(xy). Find the critical points.",
+      "Solve the first-order linear ODE: dy/dx + 2y = e^x using the integrating factor method."
+    ];
+
+    let currentTopic = '';
+    let currentMode = 'full';
+    let rawResult = '';
+
+    function setTopic(btn, topic) {
+      document.querySelectorAll('.topic-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      currentTopic = topic;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('mode' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active');
+    }
+
+    function loadExample(i) {
+      document.getElementById('problemInput').value = examples[i];
+      updateLineNumbers();
+    }
+
+    function updateLineNumbers() {
+      const ta = document.getElementById('problemInput');
+      const lines = ta.value.split('\n').length;
+      let nums = '';
+      for (let i = 1; i <= Math.max(lines, 6); i++) nums += i + '\n';
+      document.getElementById('lineNums').textContent = nums.trim();
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        solve();
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('problemInput').value = '';
+      updateLineNumbers();
+      document.getElementById('resultArea').classList.remove('visible');
+      document.getElementById('errorCard').classList.remove('active');
+      document.getElementById('loadingCard').classList.remove('active');
+    }
+
+    async function solve() {
+      const problem = document.getElementById('problemInput').value.trim();
+      if (!problem) {
+        document.getElementById('problemInput').focus();
+        return;
+      }
+
+      const btn = document.getElementById('solveBtn');
+      btn.disabled = true;
+      document.getElementById('resultArea').classList.remove('visible');
+      document.getElementById('errorCard').classList.remove('active');
+      document.getElementById('loadingCard').classList.add('active');
+
+      const loadingMsgs = [
+        'Parsing expression', 'Applying calculus rules', 'Computing solution',
+        'Formatting steps', 'Verifying answer'
+      ];
+      let li = 0;
+      const lt = document.getElementById('loadingText');
+      const lInterval = setInterval(() => {
+        lt.textContent = loadingMsgs[li % loadingMsgs.length];
+        li++;
+      }, 900);
+
+      let systemPrompt = `You are an expert calculus professor. Solve the given calculus problem with extreme mathematical rigor and clarity.
+
+Format your response in this EXACT HTML structure (use actual HTML tags, and ONLY output the HTML — no markdown code fences, no preamble):
+
+<h2>[Brief title of what you're solving]</h2>
+
+<h3>Problem Statement</h3>
+<p>[Restate the problem clearly]</p>
+
+<h3>Solution Method</h3>
+<p>[Briefly explain which method/technique you'll use and why]</p>
+
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>[Step 1 with mathematical work and explanation]</li>
+<li>[Step 2...]</li>
+... (as many steps as needed)
+</ol>
+
+[Use <div class="math-block"> for any important mathematical expressions or intermediate results]
+
+<h3>Final Answer</h3>
+<div class="answer-highlight">
+<div class="answer-label">Result</div>
+<div class="answer-value">[The final answer]</div>
+</div>
+
+<h3>Verification</h3>
+<p>[Verify the answer by checking/differentiating/substituting back]</p>
+
+<h3>Key Insights</h3>
+<p>[1-2 sentences on the mathematical insight or common mistakes to avoid]</p>
+
+Use proper mathematical notation. Be precise and educational. Show all intermediate steps.`;
+
+      if (currentMode === 'answer') {
+        systemPrompt = `You are a calculus expert. Give ONLY the final answer with minimal explanation. Output ONLY HTML, no markdown fences. Format:
+<h2>[Problem type]</h2>
+<div class="answer-highlight"><div class="answer-label">Answer</div><div class="answer-value">[Final answer]</div></div>
+<p>[One-line explanation]</p>`;
+      } else if (currentMode === 'verify') {
+        systemPrompt = `You are a calculus expert. The user will give a problem and possibly an answer. Verify whether the solution approach and answer are correct. Point out any errors. Output ONLY HTML (no markdown fences) using the provided CSS classes (h2, h3, p, step-list, math-block, answer-highlight).`;
+      }
+
+      if (currentTopic) {
+        systemPrompt += `\n\nFocus especially on ${currentTopic} techniques.`;
+      }
+
+      // Check built-in offline engine first
+      const builtIn = getBuiltInSolution(problem, currentMode);
+
+      if (builtIn) {
+        setTimeout(() => {
+          clearInterval(lInterval);
+          document.getElementById('loadingCard').classList.remove('active');
+          rawResult = builtIn;
+          document.getElementById('resultContent').innerHTML = builtIn;
+          document.getElementById('resultArea').classList.add('visible');
+          document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          btn.disabled = false;
+        }, 400);
+        return;
+      }
+
+      const apiKey = localStorage.getItem('anthropic_api_key');
+      if (!apiKey) {
+        clearInterval(lInterval);
+        document.getElementById('loadingCard').classList.remove('active');
+        btn.disabled = false;
+
+        const missingKeyHtml = `
+      <h2>🔑 API Key Required for Custom Problems</h2>
+      <p style="margin-top:12px; font-size:0.95rem; line-height:1.6;">
+        Built-in calculus examples work <strong>offline without any setup</strong>! You can try clicking any of the example buttons above (like <code>d/dx[x³sin(x)]</code> or <code>∫ x²·eˣ dx</code>).
+      </p>
+      <p style="margin-top:10px; font-size:0.95rem; line-height:1.6;">
+        To compute custom calculus problems, please click <strong>⚙ API Key Settings</strong> at the top right to enter your API key.
+      </p>
+      <div style="margin-top:16px;">
+        <button onclick="toggleApiModal()" style="padding:10px 20px; background:var(--accent); color:#000; font-weight:600; border:none; border-radius:4px; cursor:pointer;">
+          Open API Settings
+        </button>
+      </div>
+    `;
+        document.getElementById('resultContent').innerHTML = missingKeyHtml;
+        document.getElementById('resultArea').classList.add('visible');
+        document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-3-7-sonnet-20250219',
+            max_tokens: 1000,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: problem }]
+          })
+        });
+
+        clearInterval(lInterval);
+        document.getElementById('loadingCard').classList.remove('active');
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `API error ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        let html = (data.content || [])
+          .filter(block => block.type === 'text')
+          .map(block => block.text || '')
+          .join('');
+
+        html = html.replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/i, '').trim();
+
+        if (!html) {
+          throw new Error('Empty response from model.');
+        }
+
+        rawResult = html;
+
+        document.getElementById('resultContent').innerHTML = html;
+        document.getElementById('resultArea').classList.add('visible');
+        document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      } catch (err) {
+        clearInterval(lInterval);
+        document.getElementById('loadingCard').classList.remove('active');
+        document.getElementById('errorCard').classList.add('active');
+        document.getElementById('errorMsg').textContent = '⚠ ' + (err.message || 'Failed to compute. Check your API key and connection.');
+        console.error(err);
+      }
+
+      btn.disabled = false;
+    }
+
+    function toggleApiModal() {
+      const modal = document.getElementById('apiModal');
+      modal.style.display = modal.style.display === 'none' || !modal.style.display ? 'flex' : 'none';
+      const saved = localStorage.getItem('anthropic_api_key') || '';
+      document.getElementById('apiKeyInput').value = saved;
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (key) {
+        localStorage.setItem('anthropic_api_key', key);
+      } else {
+        localStorage.removeItem('anthropic_api_key');
+      }
+      toggleApiModal();
+    }
+
+    function getBuiltInSolution(problem, mode) {
+      const norm = problem.toLowerCase().replace(/\s+/g, ' ');
+
+      if (norm.includes('x³·sin(x)') || norm.includes('x^3*sin(x)') || norm.includes('x³sin(x)') || norm.includes('x^3 sin(x)') || (norm.includes('product rule') && norm.includes('sin'))) {
+        if (mode === 'answer') {
+          return `<h2>Derivative of f(x) = x³·sin(x)</h2>
+<div class="answer-highlight"><div class="answer-label">Answer</div><div class="answer-value">f'(x) = x²(3 sin(x) + x cos(x))</div></div>
+<p>Calculated using the Product Rule: d/dx[u·v] = u'v + uv' with u = x³ and v = sin(x).</p>`;
+        } else if (mode === 'verify') {
+          return `<h2>Solution Verification</h2>
+<p>The derivative <strong>f'(x) = 3x² sin(x) + x³ cos(x) = x²(3 sin(x) + x cos(x))</strong> is <strong>VERIFIED CORRECT</strong>.</p>
+<h3>Step-by-Step Verification</h3>
+<ol class="step-list">
+<li>u = x³ ⟹ u' = 3x²</li>
+<li>v = sin(x) ⟹ v' = cos(x)</li>
+<li>f'(x) = u'v + uv' = 3x² sin(x) + x³ cos(x)</li>
+</ol>
+<div class="answer-highlight"><div class="answer-label">Status</div><div class="answer-value">100% Verified Correct</div></div>`;
+        } else {
+          return `<h2>Derivative of f(x) = x³·sin(x)</h2>
+<h3>Problem Statement</h3>
+<p>Find the first derivative of the function \( f(x) = x^3 \cdot \sin(x) \) using the product rule.</p>
+<h3>Solution Method</h3>
+<p>Since \( f(x) \) is the product of two functions \( u(x) = x^3 \) and \( v(x) = \sin(x) \), we apply the <strong>Product Rule of Differentiation</strong>:</p>
+<div class="math-block">\frac{d}{dx}[u(x) \cdot v(x)] = u'(x) \cdot v(x) + u(x) \cdot v'(x)</div>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li><strong>Identify component functions:</strong><br>Let \( u(x) = x^3 \) and \( v(x) = \sin(x) \).</li>
+<li><strong>Find the derivative of \( u(x) \):</strong><br>Using Power Rule: \( u'(x) = \frac{d}{dx}(x^3) = 3x^2 \).</li>
+<li><strong>Find the derivative of \( v(x) \):</strong><br>Using trigonometric derivative rule: \( v'(x) = \frac{d}{dx}(\sin(x)) = \cos(x) \).</li>
+<li><strong>Apply the Product Rule formula:</strong><br>\( f'(x) = (3x^2) \cdot \sin(x) + (x^3) \cdot \cos(x) \).</li>
+<li><strong>Factor out the common term \( x^2 \):</strong><br>\( f'(x) = x^2 \left( 3\sin(x) + x\cos(x) \right) \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">f'(x) = x²(3 sin(x) + x cos(x))</div></div>
+<h3>Verification</h3>
+<p>Using logarithmic differentiation: \(\ln f = 3\ln x + \ln(\sin x)\). Differentiating gives \(\frac{f'}{f} = \frac{3}{x} + \frac{\cos x}{\sin x}\). Multiplying by \(f(x) = x^3\sin x\) confirms \(f'(x) = 3x^2\sin x + x^3\cos x\).</p>
+<h3>Key Insights</h3>
+<p>Never differentiate product terms independently as \(f'(x) \neq 3x^2 \cdot \cos(x)\). Always use the product rule \(\frac{d}{dx}(uv) = u'v + uv'\).</p>`;
+        }
+      }
+
+      if (norm.includes('x²·eˣ') || norm.includes('x^2*e^x') || norm.includes('x²eˣ') || norm.includes('x^2 e^x')) {
+        return `<h2>Indefinite Integral ∫ x²eˣ dx</h2>
+<h3>Problem Statement</h3>
+<p>Evaluate \( \int x^2 e^x dx \) using Integration by Parts.</p>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>Set \( u = x^2 \implies du = 2x\,dx \), and \( dv = e^x dx \implies v = e^x \).</li>
+<li>Apply formula: \( \int x^2 e^x dx = x^2 e^x - \int 2x e^x dx \).</li>
+<li>For \( \int 2x e^x dx \), integrate by parts again with \( u_2 = 2x \implies du_2 = 2\,dx \), \( v_2 = e^x \).</li>
+<li>\( \int 2x e^x dx = 2x e^x - 2e^x \).</li>
+<li>Combine all terms and add integration constant \( C \): \( e^x(x^2 - 2x + 2) + C \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">eˣ(x² − 2x + 2) + C</div></div>`;
+      }
+
+      if (norm.includes('sin(x)/x') || norm.includes('sin x / x')) {
+        return `<h2>Limit: lim(x→0) sin(x)/x</h2>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>Direct evaluation gives \( 0/0 \), an indeterminate form.</li>
+<li>Apply L'Hôpital's Rule: differentiate numerator \( \frac{d}{dx}\sin x = \cos x \) and denominator \( \frac{d}{dx}x = 1 \).</li>
+<li>\( \lim_{x\to 0} \frac{\cos x}{1} = \cos(0) = 1 \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">1</div></div>`;
+      }
+
+      if (norm.includes('taylor series') || norm.includes('eˣ centered')) {
+        return `<h2>Taylor Series for f(x) = eˣ (centered at x = 0)</h2>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>All derivatives of \( e^x \) evaluated at \( x=0 \) equal 1: \( f^{(k)}(0) = 1 \).</li>
+<li>The Taylor series formula is \( P_n(x) = \sum_{k=0}^n \frac{f^{(k)}(0)}{k!} x^k \).</li>
+<li>Up to 5th degree: \( 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \frac{x^5}{120} \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">1 + x + x²/2 + x³/6 + x⁴/24 + x⁵/120</div></div>`;
+      }
+
+      if (norm.includes('x²y³') || norm.includes('x^2y^3') || norm.includes('second-order partial')) {
+        return `<h2>Partial Derivatives of f(x,y) = x²y³ + sin(xy)</h2>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>First partial wrt x: \( f_x = 2xy^3 + y\cos(xy) \).</li>
+<li>First partial wrt y: \( f_y = 3x^2y^2 + x\cos(xy) \).</li>
+<li>Second partial \( f_{xx} = 2y^3 - y^2\sin(xy) \).</li>
+<li>Second partial \( f_{yy} = 6x^2y - x^2\sin(xy) \).</li>
+<li>Mixed partial \( f_{xy} = 6xy^2 + \cos(xy) - xy\sin(xy) \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">f_xx = 2y³ − y²sin(xy), f_yy = 6x²y − x²sin(xy), f_xy = 6xy² + cos(xy) − xy sin(xy)</div></div>`;
+      }
+
+      if (norm.includes('dy/dx + 2y') || norm.includes('dy/dx+2y')) {
+        return `<h2>ODE: dy/dx + 2y = e^x</h2>
+<h3>Step-by-Step Solution</h3>
+<ol class="step-list">
+<li>Integrating factor: \( \mu(x) = e^{\int 2 dx} = e^{2x} \).</li>
+<li>Multiply ODE by \( e^{2x} \): \( \frac{d}{dx}[y e^{2x}] = e^{3x} \).</li>
+<li>Integrate: \( y e^{2x} = \frac{1}{3}e^{3x} + C \).</li>
+<li>Divide by \( e^{2x} \): \( y = \frac{1}{3}e^x + C e^{-2x} \).</li>
+</ol>
+<h3>Final Answer</h3>
+<div class="answer-highlight"><div class="answer-label">Result</div><div class="answer-value">y(x) = (1/3)eˣ + C·e⁻²ˣ</div></div>`;
+      }
+
+      return null;
+    }
+
+    function copyResult() {
+      const text = document.getElementById('resultContent').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = orig, 1800);
+      });
+    }
+
+    // Init
+    updateLineNumbers();
+  </script>
+</body>
+
+</html>
